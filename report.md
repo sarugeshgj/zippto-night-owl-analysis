@@ -21,7 +21,7 @@ Alias count is the number of raw rows whose city label required normalization. T
 
 ## Unit economics (M2)
 
-Formula: **net revenue = 22% × (GMV − linked refunds − discount) + delivery fee**. Contribution subtracts rider cost by IST hour, ₹7 packaging per order, and fixed night-store costs. For the launch period, **16 night-enabled stores × 57 calendar nights × ₹2,300 = ₹2,097,600**. The full store-night ledger is included even when there are no orders; actual data has orders in every store-night. Costs are assigned by city and then divided by night orders in that city.
+Formula: **net revenue = 22% × (GMV − linked refunds − discount) + delivery fee**. Contribution subtracts rider cost by IST hour, ₹7 packaging per order, and fixed night-store costs. For the launch period, **16 night-enabled stores × 57 calendar nights × ₹2,300 = ₹2,097,600**. For each active store-night, that store’s ₹2,300 cost is divided across that store-night’s orders. The data has 895 active and 17 empty store-nights out of 912; the ₹39,100 empty-night cost is spread across that city’s night orders so the complete fixed-cost ledger is included.
 
 | Band | Orders | GMV | Net revenue | Rider | Packaging | Store costs | Contribution | Contribution / order |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -40,8 +40,8 @@ Unit of assignment/analysis: customer, 42,000 assigned users, groups kept as ass
 | Orders per assigned user | 1.2660 | 1.2220 | +0.0440 | +0.0168 to +0.0702 | 0.0012 |
 | Night orders per assigned user | 0.2237 | 0.1969 | +0.02685 | +0.01551 to +0.03882 | <0.001 |
 | AOV among purchasers (descriptive) | ₹562.01 | ₹558.52 | +₹3.49 | −₹1.93 to +₹8.63 | 0.202 |
-| Contribution / order among purchasers (descriptive) | ₹48.53 | ₹53.86 | −₹5.33 | −₹7.85 to −₹2.78 | <0.001 |
-| Contribution per assigned user (ITT) | ₹53.81 | ₹61.44 | −₹7.63 | −₹11.22 to −₹4.22 | <0.001 |
+| Contribution / order among purchasers (descriptive) | ₹48.78 | ₹54.10 | −₹5.33 | −₹7.96 to −₹2.72 | <0.001 |
+| Contribution per assigned user (fully loaded ITT) | ₹53.69 | ₹61.57 | −₹7.88 | −₹11.57 to −₹4.28 | <0.001 |
 
 **Novelty check:** night orders/user lift is +44.9% week 1, +27.9% week 2, then +5.8%, +16.0%, +13.1%, +8.0%, +8.2%, and −11.0% in weeks 3–8. The late-period pattern suggests early novelty fades; week estimates are noisy, and no pre-registered week interaction is available. See the dashboard for week detail.
 
@@ -51,7 +51,7 @@ AI helped draft the cleaning and analysis workflow, the dashboard structure, and
 
 ## Dashboard (M5)
 
-Run `streamlit run dashboard/app.py` from this project folder. It filters by city, hour band, launch week, and experiment group and includes order-level drill-down. For a public live link, deploy the repository to Streamlit Community Cloud; the source and compressed cleaned data are included.
+The live dashboard is published at [Zippto Night Owl dashboard](https://sarugeshgj.github.io/zippto-night-owl-analysis/). It filters by city, hour band, week, and experiment group and includes order-level drill-down. The source Streamlit app is also in `dashboard/app.py`.
 
 ## Reproducibility
 

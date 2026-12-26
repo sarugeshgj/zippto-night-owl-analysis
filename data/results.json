@@ -18,7 +18,9 @@
     "night_enabled_stores": 16,
     "calendar_nights_since_launch": 57,
     "night_store_cost_total": 2097600.0,
-    "empty_store_night_cost": 0.0,
+    "active_store_nights": 895,
+    "empty_store_nights": 17,
+    "empty_store_night_cost": 39100.0,
     "launch_orders": 52253,
     "launch_night_orders": 8835,
     "launch_day_orders": 43418
@@ -144,7 +146,7 @@
       "night_orders_per_user": 0.1968711128121711,
       "night_conversion": 0.13228399196249163,
       "aov": 556.9130712915476,
-      "margin_per_order": 50.28004275504837
+      "margin_per_order": 50.383216389662856
     },
     {
       "experiment_group": "free_delivery",
@@ -153,7 +155,7 @@
       "night_orders_per_user": 0.2237178879514646,
       "night_conversion": 0.14015546497298323,
       "aov": 559.3929700486709,
-      "margin_per_order": 42.50633086888055
+      "margin_per_order": 42.40766504525803
     }
   ],
   "experiment_tests": {
@@ -198,14 +200,14 @@
       "p_value": 0.01869643857702138
     },
     "margin_per_assigned_user": {
-      "free": 53.81287787978953,
-      "control": 61.44403081485984,
-      "difference": -7.631152935070311,
+      "free": 53.68796726508872,
+      "control": 61.570112728024036,
+      "difference": -7.882145462935313,
       "ci95": [
-        -11.222518980655952,
-        -4.220077331333982
+        -11.573814992701484,
+        -4.282284768277346
       ],
-      "p_value": 2.1775445030768863e-05
+      "p_value": 2.2362007917096964e-05
     },
     "aov": {
       "free": 562.0126549101175,
@@ -219,14 +221,14 @@
       "interpretation": "conditional on at least one delivered order; descriptive, not an ITT effect"
     },
     "cm_order": {
-      "free": 48.530603253621265,
-      "control": 53.86169280611912,
-      "difference": -5.331089552497858,
+      "free": 48.776713219444105,
+      "control": 54.1027416800255,
+      "difference": -5.326028460581398,
       "ci95": [
-        -7.852290424275759,
-        -2.7841795245781795
+        -7.956122375580866,
+        -2.7201499573947445
       ],
-      "p_value": 4.8627046945930305e-05,
+      "p_value": 8.583748784133953e-05,
       "interpretation": "conditional on at least one delivered order; descriptive, not an ITT effect"
     }
   },

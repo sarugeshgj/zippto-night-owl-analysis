@@ -50,26 +50,40 @@ enabled=stores[stores.night_enabled.astype(str).str.lower().eq('true')]
 store_city=enabled[['store_id','city']].copy(); store_city['city']=store_city.city.str.strip().str.title().replace({'Bangalore':'Bengaluru'})
 nightcost_total=len(enabled)*len(nights)*costs['night_store_cost_per_store_per_night_inr']
 night_store_cost_city=store_city.groupby('city').size()*len(nights)*costs['night_store_cost_per_store_per_night_inr']
-# Night order CM includes full store-night cost burden (incl empty store-nights) by city.
+# Allocate each enabled store's fixed cost across orders in that store-night.
 launch['store_city']=launch.store_id.map(stores.set_index('store_id').city)
 launch['store_city']=launch.store_city.str.strip().str.title().replace({'Bangalore':'Bengaluru'})
 launch['night_store_alloc']=0.0
-for c,n in night_store_cost_city.items():
- m=(launch.band.eq('Night') & launch.store_city.eq(c))
- cnt=int(m.sum())
- if cnt: launch.loc[m,'night_store_alloc']=n/cnt
-# Any city with enabled stores but no orders still contributes to all-city expense; per-order aggregate captures it.
+launch['night_date']=launch.created_at_ist.dt.normalize()
+enabled_ids=set(enabled.store_id)
+night_mask=launch.band.eq('Night') & launch.store_id.isin(enabled_ids)
+store_night_counts=launch.loc[night_mask].groupby(['store_id','night_date']).size()
+for (store_id, night_date), cnt in store_night_counts.items():
+    m=night_mask & launch.store_id.eq(store_id) & launch.night_date.eq(night_date)
+    launch.loc[m,'night_store_alloc']=costs['night_store_cost_per_store_per_night_inr']/cnt
+# Empty store-nights remain in the complete fixed-cost ledger below.
+expected_store_nights=len(enabled)*len(nights)
+active_store_nights=len(store_night_counts)
+empty_store_nights=expected_store_nights-active_store_nights
+empty_cost=float(empty_store_nights*costs['night_store_cost_per_store_per_night_inr'])
+# Empty nights have no same-night orders, so spread those fixed costs across
+# launch night orders in the same city while preserving the complete city ledger.
+active_by_city=(launch.loc[night_mask,['store_city','store_id','night_date']]
+                .drop_duplicates().groupby('store_city').size())
+for c, store_count in store_city.groupby('city').size().items():
+    active_count=int(active_by_city.get(c,0))
+    city_empty=max(0,int(store_count*len(nights)-active_count))
+    cmask=launch.band.eq('Night') & launch.store_city.eq(c)
+    city_n=int(cmask.sum())
+    if city_n:
+        launch.loc[cmask,'night_store_alloc'] += city_empty*costs['night_store_cost_per_store_per_night_inr']/city_n
 launch['contribution']=launch.net_revenue-launch.rider_cost-launch.packaging_cost-launch.night_store_alloc
 
 # KPI summaries
 allcity=launch.groupby('city_clean').agg(orders=('order_id','size'),gmv=('gmv','sum'),refunds=('refund_gmv','sum'),net_gmv=('net_gmv','sum')).sort_values('net_gmv',ascending=False)
 night=launch[launch.band.eq('Night')]; day=launch[launch.band.eq('Day')]
 byband=launch.groupby('band').agg(orders=('order_id','size'),gmv=('gmv','sum'),refunds=('refund_gmv','sum'),aov=('gmv','mean'),ontime=('ontime','mean'),net_revenue=('net_revenue','sum'),rider=('rider_cost','sum'),packaging=('packaging_cost','sum'),store_cost=('night_store_alloc','sum'),contribution=('contribution','sum'))
-# Ensure all empty store-nights are included, even if there are no night orders at a store.
-# byband night store_cost is the complete city cost ledger, which equals allocation on nonempty stores plus empty-store costs.
-empty_cost=float(nightcost_total-night.night_store_alloc.sum())
-byband.loc['Night','store_cost']+=empty_cost
-byband.loc['Night','contribution']-=empty_cost
+# Empty store-night costs have been spread over that city's launch night orders above.
 byband['cm_per_order']=byband.contribution/byband.orders
 byband['refund_rate']=byband.refunds/byband.gmv
 citynight=launch[launch.band.eq('Night')].groupby('city_clean').agg(orders=('order_id','size'),rev=('net_revenue','sum'),rider=('rider_cost','sum'),pack=('packaging_cost','sum'),allocated_store=('night_store_alloc','sum'))
@@ -163,10 +177,16 @@ q={
  'refund_rows_raw':int(orders.status.eq('REFUNDED').sum()),'refund_rows_after_dedup':len(refund),'cancelled_after_dedup':int(dedup.status.eq('CANCELLED').sum()),
  'delivered_after_dedup':int(dedup.status.eq('DELIVERED').sum()),'delivered_clean':len(base),
  'refunds_linked':int((base.refund_gmv>0).sum()), 'refund_rows_unlinked':int(len(refund)-refund.base_order_id.isin(base.order_id).sum()),
- 'night_enabled_stores':int(len(enabled)),'calendar_nights_since_launch':len(nights),'night_store_cost_total':float(nightcost_total),'empty_store_night_cost':empty_cost,
+ 'night_enabled_stores':int(len(enabled)),'calendar_nights_since_launch':len(nights),'night_store_cost_total':float(nightcost_total),'active_store_nights':int(active_store_nights),'empty_store_nights':int(empty_store_nights),'empty_store_night_cost':empty_cost,
  'launch_orders':len(launch),'launch_night_orders':len(night),'launch_day_orders':len(day),
 }
-# Output clean data and result payload
+# Output clean data and result payload, including all fields consumed by the dashboard.
+base['night_store_alloc']=0.0
+base['contribution']=base.net_revenue-base.rider_cost-base.packaging_cost
+allocation=launch.set_index('order_id')[['night_store_alloc','contribution']]
+base=base.set_index('order_id')
+base.loc[allocation.index,['night_store_alloc','contribution']]=allocation
+base=base.reset_index()
 base.to_csv(OUT/'data'/'cleaned_delivered_orders.csv.gz',index=False,compression='gzip')
 results={'quality':q,'all16_clean_delivered':len(base),'net_gmv_by_city':allcity.reset_index().to_dict('records'),
  'night_share':len(night)/len(launch),'aov_night':float(night.gmv.mean()),'aov_day':float(day.gmv.mean()),
