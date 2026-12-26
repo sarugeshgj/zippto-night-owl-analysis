@@ -31,3 +31,6 @@ The analysis requires Python with pandas, numpy and scipy. The dashboard also us
 
 The static dashboard is published with GitHub Pages at https://sarugeshgj.github.io/zippto-night-owl-analysis/. The Streamlit source remains available at `dashboard/app.py`.
 
+
+- eport.pdf: public-ready report document with the CFO memo included.
+
